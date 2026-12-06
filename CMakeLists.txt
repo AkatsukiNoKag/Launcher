@@ -1,0 +1,33 @@
+cmake_minimum_required(VERSION 3.21)
+project(LauncherCpp VERSION 1.0.0 LANGUAGES CXX RC)
+
+if(NOT WIN32)
+    message(FATAL_ERROR "LauncherCpp requires Windows")
+endif()
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+if(MSVC)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    add_compile_options(/W4 /permissive- /utf-8 /EHsc)
+endif()
+add_compile_definitions(UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _WIN32_WINNT=0x0601)
+
+add_library(LauncherMemory STATIC cpp/Memory.cpp cpp/Scanner.cpp)
+target_include_directories(LauncherMemory PUBLIC cpp)
+
+add_executable(LauncherCpp WIN32 cpp/Main.cpp cpp/Launcher.rc)
+target_link_libraries(LauncherCpp PRIVATE LauncherMemory user32 gdi32 comctl32)
+set_target_properties(LauncherCpp PROPERTIES OUTPUT_NAME LauncherCpp)
+if(MSVC)
+    target_link_options(LauncherCpp PRIVATE /MANIFEST:NO)
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(LauncherMemoryTests cpp/tests/MemoryTests.cpp)
+    target_link_libraries(LauncherMemoryTests PRIVATE LauncherMemory)
+    add_test(NAME LauncherMemoryTests COMMAND LauncherMemoryTests)
+    set_tests_properties(LauncherMemoryTests PROPERTIES TIMEOUT 30)
+endif()
